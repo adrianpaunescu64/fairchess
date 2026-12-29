@@ -3,453 +3,414 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FairChess — 50/50 Balanced Match Generator</title>
+  <title>FairChess MVP — 50/50 Balanced Match Generator</title>
   <style>
     :root {
-      --bg: #0f1115;
-      --card: #181b21;
-      --border: #2a2f3a;
-      --text: #f1f3f5;
-      --muted: #9aa0aa;
-      --accent: #4dabf7;
-      --accent-hover: #339af0;
-      --success: #40c057;
+      --bg: #0e1116;
+      --surface: #161b22;
+      --surface-2: #0d1117;
+      --border: #2b313a;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #58a6ff;
+      --accent-ink: #07101b;
+      --ok: #3fb950;
+      --board-light: #ebecd0;
+      --board-dark: #779556;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
+      padding: 24px 16px;
       display: flex;
       justify-content: center;
-      align-items: center;
-      padding: 20px;
+      align-items: flex-start;
     }
 
-    .container {
+    .app {
       width: 100%;
-      max-width: 520px;
-      background: var(--card);
+      max-width: 820px;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 20px;
+    }
+
+    @media (max-width: 760px) {
+      .app { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 28px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      border-radius: 12px;
+      padding: 22px;
     }
 
-    h1 {
-      font-size: 1.5rem;
-      margin-bottom: 6px;
-    }
+    h1 { font-size: 1.4rem; margin-bottom: 4px; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; line-height: 1.45; }
 
-    .subtitle {
-      color: var(--muted);
-      font-size: 0.92rem;
-      margin-bottom: 22px;
-      line-height: 1.4;
-    }
-
-    .grid-2 {
+    .row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 14px;
-      margin-bottom: 16px;
+      gap: 12px;
+      margin-bottom: 14px;
     }
 
     label {
       display: block;
-      font-size: 0.82rem;
+      font-size: 0.78rem;
       color: var(--muted);
-      margin-bottom: 6px;
-      font-weight: 500;
+      margin-bottom: 5px;
     }
 
-    input[type="number"],
-    select {
+    input {
       width: 100%;
-      padding: 10px 12px;
+      padding: 9px 11px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: #111419;
+      background: var(--surface-2);
       color: var(--text);
       font-size: 0.95rem;
-      outline: none;
-    }
-
-    input[type="number"]:focus,
-    select:focus {
-      border-color: var(--accent);
     }
 
     .modes {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
 
     .mode-btn {
-      padding: 10px;
+      padding: 9px 10px;
       border-radius: 8px;
       border: 1px solid var(--border);
-      background: #111419;
+      background: var(--surface-2);
       color: var(--muted);
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .mode-btn:hover {
-      border-color: var(--accent);
-      color: var(--text);
     }
 
     .mode-btn.active {
       border-color: var(--accent);
-      background: rgba(77, 171, 247, 0.12);
       color: var(--accent);
+      background: rgba(88, 166, 255, 0.12);
       font-weight: 600;
     }
 
-    .generate-btn {
+    .primary-btn {
       width: 100%;
-      padding: 13px;
-      border: none;
+      padding: 12px;
+      border: 0;
       border-radius: 8px;
       background: var(--accent);
-      color: #0b0e13;
-      font-size: 1rem;
+      color: var(--accent-ink);
       font-weight: 700;
+      font-size: 0.96rem;
       cursor: pointer;
-      transition: background 0.15s ease;
     }
 
-    .generate-btn:hover {
-      background: var(--accent-hover);
+    .meta {
+      margin-top: 18px;
+      border-top: 1px solid var(--border);
+      padding-top: 14px;
+      display: grid;
+      gap: 8px;
+      font-size: 0.88rem;
     }
 
-    .result {
-      margin-top: 22px;
-      padding: 18px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #111419;
-      display: none;
-    }
-
-    .result.visible {
-      display: block;
-    }
-
-    .result-row {
+    .meta-item {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      font-size: 0.9rem;
-      padding: 6px 0;
-      border-bottom: 1px solid #1f242e;
+      gap: 12px;
     }
 
-    .result-row:last-of-type {
-      border-bottom: none;
-    }
+    .meta-item span:first-child { color: var(--muted); }
+    .meta-item span:last-child { font-weight: 600; text-align: right; }
 
-    .result-label {
-      color: var(--muted);
-    }
-
-    .result-val {
-      font-weight: 600;
-      text-align: right;
-    }
-
-    .fen-box {
+    .fen {
       margin-top: 12px;
-      padding: 10px;
-      background: #0b0d11;
-      border: 1px solid var(--border);
+      padding: 9px 10px;
       border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       word-break: break-all;
-      color: #d0d7de;
+      color: #c9d1d9;
     }
 
-    .actions {
+    .btns {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 14px;
+      gap: 8px;
+      margin-top: 12px;
     }
 
-    .action-btn {
+    .btn, a.btn {
       text-align: center;
-      padding: 10px;
+      padding: 9px 10px;
       border-radius: 8px;
-      font-size: 0.88rem;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.84rem;
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
+    }
+
+    a.btn.go {
+      grid-column: 1 / -1;
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #061309;
+    }
+
+    .board-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 276px;
+      aspect-ratio: 1 / 1;
+      border-radius: 6px;
       border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
     }
 
-    .action-btn.primary {
-      background: var(--success);
-      border-color: var(--success);
-      color: #0b0e13;
-    }
-
-    .note {
-      margin-top: 10px;
-      font-size: 0.78rem;
+    .caption {
+      font-size: 0.8rem;
       color: var(--muted);
+      text-align: center;
       line-height: 1.4;
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>FairChess 50/50</h1>
-    <p class="subtitle">
-      Enter both players' ratings and pick an advantage type. The underdog gets the exact handicap needed for a 50/50 match.
-    </p>
+  <main class="app">
+    <section class="panel">
+      <h1>FairChess 50/50</h1>
+      <p class="sub">Generate a rating-balanced starting position or clock handicap for Lichess friend challenges.</p>
 
-    <div class="grid-2">
-      <div>
-        <label for="eloA">Player A Elo</label>
-        <input id="eloA" type="number" value="1200" min="400" max="3000" step="10" />
-      </div>
-      <div>
-        <label for="eloB">Player B Elo</label>
-        <input id="eloB" type="number" value="1500" min="400" max="3000" step="10" />
-      </div>
-    </div>
-
-    <label>Advantage Type</label>
-    <div class="modes" id="modeGroup">
-      <button type="button" class="mode-btn active" data-mode="random">Random / Any</button>
-      <button type="button" class="mode-btn" data-mode="material">Material</button>
-      <button type="button" class="mode-btn" data-mode="positional">Positional</button>
-      <button type="button" class="mode-btn" data-mode="time">Time Odds</button>
-    </div>
-
-    <button type="button" class="generate-btn" id="generateBtn">
-      Generate Fair Challenge
-    </button>
-
-    <div class="result" id="resultBox">
-      <div class="result-row">
-        <span class="result-label">Bracket / Elo Gap</span>
-        <span class="result-val" id="resBracket">—</span>
-      </div>
-      <div class="result-row">
-        <span class="result-label">Target Advantage</span>
-        <span class="result-val" id="resTarget">—</span>
-      </div>
-      <div class="result-row">
-        <span class="result-label">Mode</span>
-        <span class="result-val" id="resMode">—</span>
-      </div>
-      <div class="result-row">
-        <span class="result-label">Underdog Plays</span>
-        <span class="result-val" id="resColor">—</span>
-      </div>
-      <div class="result-row" id="timeRow" style="display: none;">
-        <span class="result-label">Suggested Clock</span>
-        <span class="result-val" id="resClock">—</span>
+      <div class="row-2">
+        <div>
+          <label for="eloA">Player A Elo</label>
+          <input id="eloA" type="number" min="400" max="3000" step="10" value="1250" />
+        </div>
+        <div>
+          <label for="eloB">Player B Elo</label>
+          <input id="eloB" type="number" min="400" max="3000" step="10" value="1600" />
+        </div>
       </div>
 
-      <div class="fen-box" id="resFen"></div>
+      <label>Advantage Mode</label>
+      <div class="modes" id="modes">
+        <button type="button" class="mode-btn active" data-mode="random">Random</button>
+        <button type="button" class="mode-btn" data-mode="material">Material</button>
+        <button type="button" class="mode-btn" data-mode="positional">Positional</button>
+        <button type="button" class="mode-btn" data-mode="time">Time Odds</button>
+      </div>
 
-      <div class="actions">
-        <button type="button" class="action-btn" id="copyFenBtn">Copy FEN</button>
-        <a class="action-btn primary" id="lichessLink" href="#" target="_blank" rel="noopener">
-          Open in Lichess ↗
+      <button type="button" class="primary-btn" id="genBtn">Generate Fair Challenge</button>
+
+      <div class="meta">
+        <div class="meta-item"><span>Bracket &amp; Gap</span><span id="outBracket">—</span></div>
+        <div class="meta-item"><span>Target Edge</span><span id="outEdge">—</span></div>
+        <div class="meta-item"><span>Underdog Side</span><span id="outSide">—</span></div>
+        <div class="meta-item" id="clockRow" style="display:none;"><span>Suggested Clock</span><span id="outClock">—</span></div>
+      </div>
+
+      <div class="fen" id="outFen">—</div>
+
+      <div class="btns">
+        <button type="button" class="btn" id="copyFen">Copy FEN</button>
+        <button type="button" class="btn" id="copyLink">Copy Match Link</button>
+        <a class="btn go" id="lichessBtn" href="https://lichess.org/editor" target="_blank" rel="noopener">
+          Open in Lichess Editor ↗
         </a>
       </div>
-      <p class="note">
-        In Lichess Board Editor, click <strong>Continue from here → Play with a friend</strong> to send the challenge link.
-      </p>
-    </div>
-  </div>
+    </section>
+
+    <aside class="panel board-wrap">
+      <canvas id="board" width="480" height="480"></canvas>
+      <p class="caption" id="boardCaption">Preview of the generated starting FEN.</p>
+    </aside>
+  </main>
 
   <script>
-    // 1. Elo-difference to target centipawn lookup table
-    const ELO_TABLE = {
+    const TABLE = {
       beginner: {
         label: "Beginner (<1100)",
-        mappings: [
-          { minDiff: 0, maxDiff: 49, targetCp: 0 },
-          { minDiff: 50, maxDiff: 99, targetCp: 75 },
-          { minDiff: 100, maxDiff: 149, targetCp: 150 },
-          { minDiff: 150, maxDiff: 199, targetCp: 220 },
-          { minDiff: 200, maxDiff: 299, targetCp: 320 },
-          { minDiff: 300, maxDiff: 399, targetCp: 450 },
-          { minDiff: 400, maxDiff: 499, targetCp: 580 },
-          { minDiff: 500, maxDiff: 699, targetCp: 750 },
-          { minDiff: 700, maxDiff: 9999, targetCp: 900 }
+        rows: [
+          [0, 49, 0], [50, 99, 75], [100, 149, 150], [150, 199, 220],
+          [200, 299, 320], [300, 399, 450], [400, 499, 580], [500, 699, 750], [700, 9999, 900]
         ]
       },
       intermediate: {
         label: "Intermediate (1100-1599)",
-        mappings: [
-          { minDiff: 0, maxDiff: 49, targetCp: 0 },
-          { minDiff: 50, maxDiff: 99, targetCp: 50 },
-          { minDiff: 100, maxDiff: 149, targetCp: 100 },
-          { minDiff: 150, maxDiff: 199, targetCp: 150 },
-          { minDiff: 200, maxDiff: 299, targetCp: 225 },
-          { minDiff: 300, maxDiff: 399, targetCp: 325 },
-          { minDiff: 400, maxDiff: 499, targetCp: 430 },
-          { minDiff: 500, maxDiff: 699, targetCp: 575 },
-          { minDiff: 700, maxDiff: 9999, targetCp: 750 }
+        rows: [
+          [0, 49, 0], [50, 99, 50], [100, 149, 100], [150, 199, 150],
+          [200, 299, 225], [300, 399, 325], [400, 499, 430], [500, 699, 575], [700, 9999, 750]
         ]
       },
       club: {
         label: "Club (1600+)",
-        mappings: [
-          { minDiff: 0, maxDiff: 49, targetCp: 0 },
-          { minDiff: 50, maxDiff: 99, targetCp: 35 },
-          { minDiff: 100, maxDiff: 149, targetCp: 70 },
-          { minDiff: 150, maxDiff: 199, targetCp: 110 },
-          { minDiff: 200, maxDiff: 299, targetCp: 165 },
-          { minDiff: 300, maxDiff: 399, targetCp: 240 },
-          { minDiff: 400, maxDiff: 499, targetCp: 320 },
-          { minDiff: 500, maxDiff: 699, targetCp: 450 },
-          { minDiff: 700, maxDiff: 9999, targetCp: 600 }
+        rows: [
+          [0, 49, 0], [50, 99, 35], [100, 149, 70], [150, 199, 110],
+          [200, 299, 165], [300, 399, 240], [400, 499, 320], [500, 699, 450], [700, 9999, 600]
         ]
       }
     };
 
-    // 2. Sample FEN pool (swap/expand these with Lichess DB positions anytime)
-    // evalCp is from White's perspective; positive means White is better.
-    const SAMPLE_POSITIONS = [
-      // Even / standard
-      { type: "material", evalCp: 0, fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" },
-
-      // Material advantages (White better)
-      { type: "material", evalCp: 120, fen: "rnbqkbnr/ppp1pppp/8/3p4/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 2" },
-      { type: "material", evalCp: 180, fen: "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2" },
-      { type: "material", evalCp: 320, fen: "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4" },
-      { type: "material", evalCp: 450, fen: "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1" },
-
-      // Positional advantages (material roughly equal)
-      { type: "positional", evalCp: 110, fen: "r1bqk2r/pp2bppp/2nppn2/8/3NP3/2N1B3/PPP2PPP/R2QKB1R w KQkq - 0 7" },
-      { type: "positional", evalCp: 190, fen: "r2q1rk1/pp2ppbp/2np1np1/2p5/2P1P3/2NP1NP1/PP3PBP/R1BQ1RK1 w - - 0 9" },
-      { type: "positional", evalCp: 290, fen: "r2q1rk1/1p2bppp/p2p1n2/3Pp3/1n2P3/2N1B3/PP2BPPP/R2Q1RK1 w - - 1 12" },
-      { type: "positional", evalCp: 410, fen: "r1b2rk1/pp2bppp/2n1p3/q2pP3/3P4/2PB1N2/P4PPP/R1BQ1RK1 w - - 1 12" }
+    const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    const POSITIONS = [
+      { mode: "material", cp: 120, fen: "rnbqkbnr/ppp1pppp/8/3p4/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 2" },
+      { mode: "material", cp: 220, fen: "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4" },
+      { mode: "material", cp: 350, fen: "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1" },
+      { mode: "positional", cp: 110, fen: "r1bqk2r/pp2bppp/2nppn2/8/3NP3/2N1B3/PPP2PPP/R2QKB1R w KQkq - 0 7" },
+      { mode: "positional", cp: 210, fen: "r2q1rk1/pp2ppbp/2np1np1/2p5/2P1P3/2NP1NP1/PP3PBP/R1BQ1RK1 w - - 0 9" },
+      { mode: "positional", cp: 320, fen: "r1b2rk1/pp2bppp/2n1p3/q2pP3/3P4/2PB1N2/P4PPP/R1BQ1RK1 w - - 1 12" }
     ];
 
-    let selectedMode = "random";
+    const GLYPHS = {
+      K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
+      k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
+    };
 
-    document.querySelectorAll(".mode-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        selectedMode = btn.dataset.mode;
-      });
-    });
+    let mode = "random";
 
-    function getBracket(avgElo) {
-      if (avgElo < 1100) return ELO_TABLE.beginner;
-      if (avgElo < 1600) return ELO_TABLE.intermediate;
-      return ELO_TABLE.club;
+    function bracketFor(avg) {
+      if (avg < 1100) return TABLE.beginner;
+      if (avg < 1600) return TABLE.intermediate;
+      return TABLE.club;
     }
 
-    function getTargetCp(bracket, diff) {
-      const match = bracket.mappings.find((m) => diff >= m.minDiff && diff <= m.maxDiff);
-      return match ? match.targetCp : 0;
+    function targetCp(bracket, diff) {
+      const hit = bracket.rows.find(([lo, hi]) => diff >= lo && diff <= hi);
+      return hit ? hit[2] : 0;
     }
 
-    function getTimeOdds(diff) {
-      if (diff < 100) return "5+3 vs 5+3 (Equal)";
+    function clockOdds(diff) {
+      if (diff < 100) return "5+3 vs 5+3";
       if (diff < 200) return "6+3 vs 4+2";
       if (diff < 350) return "8+3 vs 3+2";
       if (diff < 500) return "10+5 vs 3+1";
       return "15+5 vs 3+0";
     }
 
-    function pickPosition(mode, targetCp) {
-      if (mode === "time" || targetCp === 0) {
-        return {
-          type: mode === "time" ? "time" : "even",
-          evalCp: 0,
-          fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-        };
-      }
+    function drawBoard(fen) {
+      const canvas = document.getElementById("board");
+      const ctx = canvas.getContext("2d");
+      const size = canvas.width / 8;
+      const rows = fen.split(" ")[0].split("/");
 
-      const pool = mode === "random"
-        ? SAMPLE_POSITIONS.filter((p) => p.evalCp > 0)
-        : SAMPLE_POSITIONS.filter((p) => p.type === mode);
-
-      // Pick the position whose evalCp is closest to targetCp
-      let best = pool[0];
-      let smallestGap = Math.abs(pool[0].evalCp - targetCp);
-      for (const pos of pool) {
-        const gap = Math.abs(pos.evalCp - targetCp);
-        if (gap < smallestGap) {
-          smallestGap = gap;
-          best = pos;
+      for (let r = 0; r < 8; r++) {
+        let c = 0;
+        for (const ch of rows[r]) {
+          if (/\d/.test(ch)) {
+            const empty = Number(ch);
+            for (let k = 0; k < empty; k++) {
+              ctx.fillStyle = (r + c) % 2 === 0 ? "#ebecd0" : "#779556";
+              ctx.fillRect(c * size, r * size, size, size);
+              c++;
+            }
+          } else {
+            ctx.fillStyle = (r + c) % 2 === 0 ? "#ebecd0" : "#779556";
+            ctx.fillRect(c * size, r * size, size, size);
+            ctx.fillStyle = ch === ch.toUpperCase() ? "#ffffff" : "#111317";
+            ctx.strokeStyle = "#111317";
+            ctx.lineWidth = 2;
+            ctx.font = `${Math.round(size * 0.74)}px serif`;
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            const x = c * size + size / 2;
+            const y = r * size + size / 2 + 2;
+            if (ch === ch.toUpperCase()) ctx.strokeText(GLYPHS[ch] || ch, x, y);
+            ctx.fillText(GLYPHS[ch] || ch, x, y);
+            c++;
+          }
         }
       }
-      return best;
     }
 
-    document.getElementById("generateBtn").addEventListener("click", () => {
-      const eloA = parseInt(document.getElementById("eloA").value, 10) || 1200;
-      const eloB = parseInt(document.getElementById("eloB").value, 10) || 1200;
-
-      const avgElo = Math.round((eloA + eloB) / 2);
+    function generate() {
+      const eloA = Math.max(400, Math.min(3000, Number(document.getElementById("eloA").value) || 1200));
+      const eloB = Math.max(400, Math.min(3000, Number(document.getElementById("eloB").value) || 1200));
       const diff = Math.abs(eloA - eloB);
+      const avg = Math.round((eloA + eloB) / 2);
+      const bracket = bracketFor(avg);
+      const cp = targetCp(bracket, diff);
+
+      let chosenFen = START_FEN;
+      let edgeLabel = "0.00 (Even)";
+
+      if (mode === "time") {
+        edgeLabel = "Clock Handicap";
+      } else if (cp > 0) {
+        const pool = mode === "random" ? POSITIONS : POSITIONS.filter((p) => p.mode === mode);
+        const candidates = pool.length ? pool : POSITIONS;
+        const best = candidates.reduce((a, b) => Math.abs(a.cp - cp) < Math.abs(b.cp - cp) ? a : b);
+        chosenFen = best.fen;
+        edgeLabel = `+${(cp / 100).toFixed(2)} (${best.mode})`;
+      }
+
       const underdog = eloA <= eloB ? `Player A (${eloA})` : `Player B (${eloB})`;
+      document.getElementById("outBracket").textContent = `${bracket.label} · Δ${diff}`;
+      document.getElementById("outEdge").textContent = edgeLabel;
+      document.getElementById("outSide").textContent = diff < 50 ? "Equal (Random)" : `${underdog} = White`;
 
-      const bracket = getBracket(avgElo);
-      const targetCp = getTargetCp(bracket, diff);
-      const chosen = pickPosition(selectedMode, targetCp);
+      const clockRow = document.getElementById("clockRow");
+      clockRow.style.display = mode === "time" ? "flex" : "none";
+      document.getElementById("outClock").textContent = clockOdds(diff);
 
-      document.getElementById("resBracket").textContent = `${bracket.label} • ${diff} diff`;
-      document.getElementById("resTarget").textContent =
-        selectedMode === "time"
-          ? "Clock Handicap"
-          : `+${(targetCp / 100).toFixed(2)} eval`;
-      document.getElementById("resMode").textContent =
-        selectedMode.charAt(0).toUpperCase() + selectedMode.slice(1);
-      document.getElementById("resColor").textContent =
-        diff < 50 ? "Random (Equal match)" : `${underdog} plays White`;
+      document.getElementById("outFen").textContent = chosenFen;
+      document.getElementById("lichessBtn").href =
+        `https://lichess.org/editor/${encodeURIComponent(chosenFen.replace(/ /g, "_"))}`;
 
-      const timeRow = document.getElementById("timeRow");
-      if (selectedMode === "time") {
-        timeRow.style.display = "flex";
-        document.getElementById("resClock").textContent = getTimeOdds(diff);
-      } else {
-        timeRow.style.display = "none";
-      }
+      drawBoard(chosenFen);
+      history.replaceState(null, "", `#eloA=${eloA}&eloB=${eloB}&mode=${mode}`);
+    }
 
-      document.getElementById("resFen").textContent = chosen.fen;
-
-      const encodedFen = encodeURIComponent(chosen.fen.replace(/ /g, "_"));
-      document.getElementById("lichessLink").href = `https://lichess.org/editor/${encodedFen}`;
-      document.getElementById("resultBox").classList.add("visible");
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        mode = btn.dataset.mode;
+        generate();
+      });
     });
 
-    document.getElementById("copyFenBtn").addEventListener("click", async () => {
-      const fen = document.getElementById("resFen").textContent;
-      const btn = document.getElementById("copyFenBtn");
-      try {
-        await navigator.clipboard.writeText(fen);
-        btn.textContent = "Copied!";
-        setTimeout(() => (btn.textContent = "Copy FEN"), 1500);
-      } catch {
-        btn.textContent = "Copy manually";
-      }
+    document.getElementById("genBtn").addEventListener("click", generate);
+
+    document.getElementById("copyFen").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(document.getElementById("outFen").textContent);
+      document.getElementById("copyFen").textContent = "Copied!";
+      setTimeout(() => (document.getElementById("copyFen").textContent = "Copy FEN"), 1200);
     });
+
+    document.getElementById("copyLink").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(location.href);
+      document.getElementById("copyLink").textContent = "Link Copied!";
+      setTimeout(() => (document.getElementById("copyLink").textContent = "Copy Match Link"), 1200);
+    });
+
+    const params = new URLSearchParams(location.hash.replace(/^#/, ""));
+    if (params.get("eloA")) document.getElementById("eloA").value = params.get("eloA");
+    if (params.get("eloB")) document.getElementById("eloB").value = params.get("eloB");
+    if (params.get("mode")) {
+      mode = params.get("mode");
+      document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+    }
+
+    generate();
   </script>
 </body>
 </html>
