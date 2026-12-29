@@ -15,6 +15,7 @@
       --accent: #58a6ff;
       --accent-ink: #07101b;
       --ok: #3fb950;
+      --warn: #d29922;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -200,6 +201,11 @@
     .meta-item span:first-child { color: var(--muted); }
     .meta-item span:last-child { font-weight: 600; text-align: right; }
 
+    .fallback-note {
+      color: var(--warn);
+      font-weight: 600;
+    }
+
     .fen {
       margin-top: 12px;
       padding: 9px 10px;
@@ -326,6 +332,7 @@
 
       <div class="meta">
         <div class="meta-item"><span>Bracket &amp; Gap</span><span id="outBracket">—</span></div>
+        <div class="meta-item"><span>Mix Allocation</span><span id="outAlloc">—</span></div>
         <div class="meta-item"><span>Board Budget / FEN</span><span id="outEdge">—</span></div>
         <div class="meta-item"><span>Detected Phase</span><span id="outPhase">—</span></div>
         <div class="meta-item"><span>Suggested Clock</span><span id="outClock">—</span></div>
@@ -639,30 +646,42 @@
     function pickBoardPosition(boardBudgetCp, posPct, matPct) {
       const boardShare = posPct + matPct;
       if (boardBudgetCp <= 0 || boardShare === 0) {
-        return { item: { fen: START_FEN, cp: 0, mode: "start", phase: "opening" }, fallbackPhase: false };
+        return {
+          item: { fen: START_FEN, cp: 0, mode: "start", phase: "opening" },
+          fallbackPhase: false,
+          fallbackMode: false
+        };
       }
 
-      const preferredMode = posPct >= matPct ? "positional" : "material";
+      // If Material > Positional, strictly prioritize material; otherwise positional
+      const desiredMode = matPct > posPct ? "material" : "positional";
       const byPhase = phase === "any" ? POSITIONS : POSITIONS.filter((p) => p.phase === phase);
-      const pool = byPhase.length ? byPhase : POSITIONS;
+      const phasePool = byPhase.length ? byPhase : POSITIONS;
       const fallbackPhase = phase !== "any" && byPhase.length === 0;
 
-      const near = pool.filter((p) => Math.abs(p.cp - boardBudgetCp) <= 95);
-      const candidates = near.length ? near : pool;
+      // 1. Strict mode + phase match
+      let pool = phasePool.filter((p) => p.mode === desiredMode);
+      let fallbackMode = false;
 
-      // Score candidates by closeness to target cp + slight preference matching pos/mat ratio
-      const preferredRatio = posPct / boardShare;
-      const scored = candidates.map((p) => {
-        const isPos = p.mode === "positional" ? 1 : 0;
-        const modePenalty = Math.abs(isPos - preferredRatio) * 140;
-        const cpDist = Math.abs(p.cp - boardBudgetCp);
-        return { p, score: cpDist + modePenalty };
-      });
+      // 2. Same mode across all phases
+      if (!pool.length) {
+        pool = POSITIONS.filter((p) => p.mode === desiredMode);
+        fallbackMode = true;
+      }
 
-      scored.sort((a, b) => a.score - b.score);
-      const topSlice = scored.slice(0, Math.min(5, scored.length));
-      const chosen = topSlice[Math.floor(Math.random() * topSlice.length)].p;
-      return { item: chosen, fallbackPhase };
+      // 3. Last resort: any mode in phasePool
+      if (!pool.length) {
+        pool = phasePool;
+        fallbackMode = true;
+      }
+
+      const near = pool.filter((p) => Math.abs(p.cp - boardBudgetCp) <= 120);
+      const candidates = near.length
+        ? near
+        : [pool.reduce((a, b) => Math.abs(a.cp - boardBudgetCp) < Math.abs(b.cp - boardBudgetCp) ? a : b)];
+
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      return { item: chosen, fallbackPhase, fallbackMode };
     }
 
     function generate() {
@@ -674,17 +693,36 @@
       const totalCp = targetCp(bracket, diff);
 
       const mix = getMix();
-      const boardBudgetCp = Math.round(totalCp * ((mix.pos + mix.mat) / 100));
-      const { item, fallbackPhase } = pickBoardPosition(boardBudgetCp, mix.pos, mix.mat);
+      const posBudgetCp = Math.round(totalCp * (mix.pos / 100));
+      const matBudgetCp = Math.round(totalCp * (mix.mat / 100));
+      const boardBudgetCp = posBudgetCp + matBudgetCp;
+
+      const { item, fallbackPhase, fallbackMode } = pickBoardPosition(boardBudgetCp, mix.pos, mix.mat);
 
       const underdog = eloA <= eloB ? `Player A (${eloA})` : `Player B (${eloB})`;
       document.getElementById("outBracket").textContent = `${bracket.label} · Δ${diff}`;
-      document.getElementById("outEdge").textContent =
-        item.mode === "start"
-          ? `0.00 (Clock-only / Start)`
-          : `Budget +${(boardBudgetCp / 100).toFixed(2)} · FEN +${(item.cp / 100).toFixed(2)} (${item.mode})`;
-      document.getElementById("outPhase").textContent =
-        item.mode === "start" ? "Opening" : (fallbackPhase ? `${item.phase} (fallback)` : item.phase);
+      document.getElementById("outAlloc").textContent =
+        `Pos +${(posBudgetCp / 100).toFixed(2)} · Mat +${(matBudgetCp / 100).toFixed(2)} · Time ${mix.time}%`;
+
+      const edgeEl = document.getElementById("outEdge");
+      if (item.mode === "start") {
+        edgeEl.textContent = "0.00 (Clock-only / Start)";
+        edgeEl.className = "";
+      } else {
+        const fb = fallbackMode ? ", mode fallback" : "";
+        edgeEl.textContent = `Budget +${(boardBudgetCp / 100).toFixed(2)} · FEN +${(item.cp / 100).toFixed(2)} (${item.mode}${fb})`;
+        edgeEl.className = fallbackMode ? "fallback-note" : "";
+      }
+
+      const phaseEl = document.getElementById("outPhase");
+      if (item.mode === "start") {
+        phaseEl.textContent = "Opening";
+        phaseEl.className = "";
+      } else {
+        phaseEl.textContent = fallbackPhase ? `${item.phase} (fallback)` : item.phase;
+        phaseEl.className = fallbackPhase ? "fallback-note" : "";
+      }
+
       document.getElementById("outClock").textContent = blendedClock(diff, mix.time);
       document.getElementById("outSide").textContent = diff < 50 ? "Equal (Random)" : `${underdog} = White`;
 
