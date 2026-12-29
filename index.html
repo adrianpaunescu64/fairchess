@@ -32,13 +32,13 @@
 
     .app {
       width: 100%;
-      max-width: 820px;
+      max-width: 860px;
       display: grid;
       grid-template-columns: 1fr 320px;
       gap: 20px;
     }
 
-    @media (max-width: 760px) {
+    @media (max-width: 780px) {
       .app { grid-template-columns: 1fr; }
     }
 
@@ -66,7 +66,7 @@
       margin-bottom: 5px;
     }
 
-    input {
+    input[type="number"] {
       width: 100%;
       padding: 9px 11px;
       border-radius: 8px;
@@ -76,24 +76,94 @@
       font-size: 0.95rem;
     }
 
-    .modes {
+    .mix-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .mix-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .mix-total {
+      font-weight: 700;
+      color: var(--ok);
+    }
+
+    .slider-row {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: 92px 1fr 48px 24px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 9px;
+      font-size: 0.84rem;
+    }
+
+    .slider-row:last-of-type { margin-bottom: 6px; }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .pct {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+    }
+
+    .lock-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      height: 24px;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .lock-btn.locked {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(88, 166, 255, 0.14);
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .preset-btn, .phase-btn {
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.78rem;
+      cursor: pointer;
+    }
+
+    .preset-btn:hover, .phase-btn:hover { color: var(--text); border-color: var(--accent); }
+
+    .phases {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-bottom: 16px;
     }
 
-    .mode-btn {
-      padding: 9px 10px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--muted);
-      font-size: 0.86rem;
-      cursor: pointer;
-    }
-
-    .mode-btn.active {
+    .phase-btn.active {
       border-color: var(--accent);
       color: var(--accent);
       background: rgba(88, 166, 255, 0.12);
@@ -196,34 +266,70 @@
   <main class="app">
     <section class="panel">
       <h1>FairChess 50/50</h1>
-      <p class="sub">Generate a rating-balanced starting position or clock handicap for Lichess friend challenges. (120 curated Lichess eval positions loaded.)</p>
+      <p class="sub">Blend Positional, Material, and Time handicaps into one 50/50 match. (120 curated Lichess eval positions loaded.)</p>
 
       <div class="row-2">
         <div>
           <label for="eloA">Player A Elo</label>
-          <input id="eloA" type="number" min="400" max="3000" step="10" value="1250" />
+          <input id="eloA" type="number" min="400" max="3000" step="10" value="2000" />
         </div>
         <div>
           <label for="eloB">Player B Elo</label>
-          <input id="eloB" type="number" min="400" max="3000" step="10" value="1600" />
+          <input id="eloB" type="number" min="400" max="3000" step="10" value="2800" />
         </div>
       </div>
 
-      <label>Advantage Mode</label>
-      <div class="modes" id="modes">
-        <button type="button" class="mode-btn active" data-mode="random">Random</button>
-        <button type="button" class="mode-btn" data-mode="material">Material</button>
-        <button type="button" class="mode-btn" data-mode="positional">Positional</button>
-        <button type="button" class="mode-btn" data-mode="time">Time Odds</button>
+      <div class="mix-box">
+        <div class="mix-header">
+          <span>Advantage Mix (auto-balanced to 100%)</span>
+          <span class="mix-total" id="mixTotal">100%</span>
+        </div>
+
+        <div class="slider-row">
+          <span>Positional</span>
+          <input id="sPos" type="range" min="0" max="100" step="1" value="50" />
+          <span class="pct" id="vPos">50%</span>
+          <button type="button" class="lock-btn" data-lock="pos" title="Lock Positional">🔓</button>
+        </div>
+
+        <div class="slider-row">
+          <span>Material</span>
+          <input id="sMat" type="range" min="0" max="100" step="1" value="5" />
+          <span class="pct" id="vMat">5%</span>
+          <button type="button" class="lock-btn" data-lock="mat" title="Lock Material">🔓</button>
+        </div>
+
+        <div class="slider-row">
+          <span>Time</span>
+          <input id="sTime" type="range" min="0" max="100" step="1" value="45" />
+          <span class="pct" id="vTime">45%</span>
+          <button type="button" class="lock-btn" data-lock="time" title="Lock Time">🔓</button>
+        </div>
+
+        <div class="presets">
+          <button type="button" class="preset-btn" data-preset="50,5,45">50 / 5 / 45</button>
+          <button type="button" class="preset-btn" data-preset="34,33,33">Equal Mix</button>
+          <button type="button" class="preset-btn" data-preset="100,0,0">100% Positional</button>
+          <button type="button" class="preset-btn" data-preset="0,100,0">100% Material</button>
+          <button type="button" class="preset-btn" data-preset="0,0,100">100% Time</button>
+        </div>
+      </div>
+
+      <label>Game Phase</label>
+      <div class="phases" id="phases">
+        <button type="button" class="phase-btn active" data-phase="any">Any</button>
+        <button type="button" class="phase-btn" data-phase="middlegame">Middlegame</button>
+        <button type="button" class="phase-btn" data-phase="endgame">Endgame</button>
       </div>
 
       <button type="button" class="primary-btn" id="genBtn">Generate Fair Challenge</button>
 
       <div class="meta">
         <div class="meta-item"><span>Bracket &amp; Gap</span><span id="outBracket">—</span></div>
-        <div class="meta-item"><span>Target / Actual Eval</span><span id="outEdge">—</span></div>
+        <div class="meta-item"><span>Board Budget / FEN</span><span id="outEdge">—</span></div>
+        <div class="meta-item"><span>Detected Phase</span><span id="outPhase">—</span></div>
+        <div class="meta-item"><span>Suggested Clock</span><span id="outClock">—</span></div>
         <div class="meta-item"><span>Underdog Side</span><span id="outSide">—</span></div>
-        <div class="meta-item" id="clockRow" style="display:none;"><span>Suggested Clock</span><span id="outClock">—</span></div>
       </div>
 
       <div class="fen" id="outFen">—</div>
@@ -270,7 +376,7 @@
 
     const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-    const POSITIONS = [
+    const RAW_POSITIONS = [
       { mode: "material", cp: 84, fen: "r1bq1r1k/ppp2Bpp/2np1n2/4p1N1/4P3/P1P5/1PP2PPP/R1BQK2R w KQ -" },
       { mode: "material", cp: 86, fen: "r1bqk2r/ppp2ppp/4pn2/P2P2B1/1b2p3/2N5/P1P2PPP/R2QKBNR w KQkq -" },
       { mode: "material", cp: 88, fen: "1R6/5ppk/6n1/b2pq1Pp/2p3b1/p1P3N1/P1B2PP1/2Q3K1 w - -" },
@@ -393,12 +499,86 @@
       { mode: "positional", cp: 644, fen: "3n4/2kP3R/1p6/pB2K3/P3Pp2/5r2/8/8 w - -" }
     ];
 
+    function detectPhase(fen) {
+      const board = fen.split(" ")[0];
+      const queens = (board.match(/[qQ]/g) || []).length;
+      const minorsAndRooks = (board.match(/[nbrNBR]/g) || []).length;
+      return ((queens > 0 && minorsAndRooks >= 2) || minorsAndRooks >= 5) ? "middlegame" : "endgame";
+    }
+
+    const POSITIONS = RAW_POSITIONS.map((p) => ({ ...p, phase: detectPhase(p.fen) }));
     const GLYPHS = {
       K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙",
       k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"
     };
 
-    let mode = "random";
+    const sliders = {
+      pos: document.getElementById("sPos"),
+      mat: document.getElementById("sMat"),
+      time: document.getElementById("sTime")
+    };
+    const vals = {
+      pos: document.getElementById("vPos"),
+      mat: document.getElementById("vMat"),
+      time: document.getElementById("vTime")
+    };
+    const locks = { pos: false, mat: false, time: false };
+    let phase = "any";
+
+    function getMix() {
+      return {
+        pos: Number(sliders.pos.value),
+        mat: Number(sliders.mat.value),
+        time: Number(sliders.time.value)
+      };
+    }
+
+    function syncMixUI() {
+      const m = getMix();
+      vals.pos.textContent = `${m.pos}%`;
+      vals.mat.textContent = `${m.mat}%`;
+      vals.time.textContent = `${m.time}%`;
+      const sum = m.pos + m.mat + m.time;
+      const totalEl = document.getElementById("mixTotal");
+      totalEl.textContent = `${sum}%`;
+      totalEl.style.color = sum === 100 ? "var(--ok)" : "#f85149";
+    }
+
+    function rebalance(changedKey) {
+      const keys = ["pos", "mat", "time"];
+      let current = getMix();
+      current[changedKey] = Math.max(0, Math.min(100, current[changedKey]));
+
+      const lockedSum = keys
+        .filter((k) => k !== changedKey && locks[k])
+        .reduce((acc, k) => acc + current[k], 0);
+
+      if (current[changedKey] + lockedSum > 100) {
+        current[changedKey] = Math.max(0, 100 - lockedSum);
+      }
+
+      const remaining = 100 - current[changedKey];
+      const freeOthers = keys.filter((k) => k !== changedKey && !locks[k]);
+
+      if (freeOthers.length === 2) {
+        const [a, b] = freeOthers;
+        const oldSum = current[a] + current[b];
+        if (oldSum === 0) {
+          current[a] = Math.round(remaining / 2);
+          current[b] = remaining - current[a];
+        } else {
+          current[a] = Math.round((current[a] / oldSum) * remaining);
+          current[b] = remaining - current[a];
+        }
+      } else if (freeOthers.length === 1) {
+        const [only] = freeOthers;
+        current[only] = Math.max(0, remaining - lockedSum);
+      }
+
+      keys.forEach((k) => { sliders[k].value = current[k]; });
+      syncMixUI();
+      generate();
+    }
 
     function bracketFor(avg) {
       if (avg < 1100) return TABLE.beginner;
@@ -411,12 +591,14 @@
       return hit ? hit[2] : 0;
     }
 
-    function clockOdds(diff) {
-      if (diff < 100) return "5+3 vs 5+3";
-      if (diff < 200) return "6+3 vs 4+2";
-      if (diff < 350) return "8+3 vs 3+2";
-      if (diff < 500) return "10+5 vs 3+1";
-      return "15+5 vs 3+0";
+    function blendedClock(diff, timePct) {
+      if (diff < 50 || timePct === 0) return "Equal (e.g. 5+3 vs 5+3)";
+      const strength = timePct / 100;
+      const baseUnderdog = Math.round(5 + strength * Math.min(12, diff / 65));
+      const incUnderdog = strength >= 0.4 ? 3 : 2;
+      const baseStrong = Math.max(1, Math.round(5 - strength * Math.min(3.5, diff / 260)));
+      const incStrong = strength > 0.7 ? 0 : 1;
+      return `Underdog ${baseUnderdog}+${incUnderdog} vs Strong ${baseStrong}+${incStrong}`;
     }
 
     function drawBoard(fen) {
@@ -454,54 +636,95 @@
       }
     }
 
+    function pickBoardPosition(boardBudgetCp, posPct, matPct) {
+      const boardShare = posPct + matPct;
+      if (boardBudgetCp <= 0 || boardShare === 0) {
+        return { item: { fen: START_FEN, cp: 0, mode: "start", phase: "opening" }, fallbackPhase: false };
+      }
+
+      const preferredMode = posPct >= matPct ? "positional" : "material";
+      const byPhase = phase === "any" ? POSITIONS : POSITIONS.filter((p) => p.phase === phase);
+      const pool = byPhase.length ? byPhase : POSITIONS;
+      const fallbackPhase = phase !== "any" && byPhase.length === 0;
+
+      const near = pool.filter((p) => Math.abs(p.cp - boardBudgetCp) <= 95);
+      const candidates = near.length ? near : pool;
+
+      // Score candidates by closeness to target cp + slight preference matching pos/mat ratio
+      const preferredRatio = posPct / boardShare;
+      const scored = candidates.map((p) => {
+        const isPos = p.mode === "positional" ? 1 : 0;
+        const modePenalty = Math.abs(isPos - preferredRatio) * 140;
+        const cpDist = Math.abs(p.cp - boardBudgetCp);
+        return { p, score: cpDist + modePenalty };
+      });
+
+      scored.sort((a, b) => a.score - b.score);
+      const topSlice = scored.slice(0, Math.min(5, scored.length));
+      const chosen = topSlice[Math.floor(Math.random() * topSlice.length)].p;
+      return { item: chosen, fallbackPhase };
+    }
+
     function generate() {
       const eloA = Math.max(400, Math.min(3000, Number(document.getElementById("eloA").value) || 1200));
       const eloB = Math.max(400, Math.min(3000, Number(document.getElementById("eloB").value) || 1200));
       const diff = Math.abs(eloA - eloB);
       const avg = Math.round((eloA + eloB) / 2);
       const bracket = bracketFor(avg);
-      const cp = targetCp(bracket, diff);
+      const totalCp = targetCp(bracket, diff);
 
-      let chosenFen = START_FEN;
-      let edgeLabel = "0.00 (Even)";
-
-      if (mode === "time") {
-        edgeLabel = "Clock Handicap";
-      } else if (cp > 0) {
-        const pool = mode === "random" ? POSITIONS : POSITIONS.filter((p) => p.mode === mode);
-        const candidates = pool.length ? pool : POSITIONS;
-        // Pick randomly from all positions within ±55 cp of target for variety
-        const near = candidates.filter((p) => Math.abs(p.cp - cp) <= 55);
-        const pickFrom = near.length
-          ? near
-          : [candidates.reduce((a, b) => Math.abs(a.cp - cp) < Math.abs(b.cp - cp) ? a : b)];
-        const best = pickFrom[Math.floor(Math.random() * pickFrom.length)];
-        chosenFen = best.fen;
-        edgeLabel = `Target +${(cp / 100).toFixed(2)} · Got +${(best.cp / 100).toFixed(2)} (${best.mode})`;
-      }
+      const mix = getMix();
+      const boardBudgetCp = Math.round(totalCp * ((mix.pos + mix.mat) / 100));
+      const { item, fallbackPhase } = pickBoardPosition(boardBudgetCp, mix.pos, mix.mat);
 
       const underdog = eloA <= eloB ? `Player A (${eloA})` : `Player B (${eloB})`;
       document.getElementById("outBracket").textContent = `${bracket.label} · Δ${diff}`;
-      document.getElementById("outEdge").textContent = edgeLabel;
+      document.getElementById("outEdge").textContent =
+        item.mode === "start"
+          ? `0.00 (Clock-only / Start)`
+          : `Budget +${(boardBudgetCp / 100).toFixed(2)} · FEN +${(item.cp / 100).toFixed(2)} (${item.mode})`;
+      document.getElementById("outPhase").textContent =
+        item.mode === "start" ? "Opening" : (fallbackPhase ? `${item.phase} (fallback)` : item.phase);
+      document.getElementById("outClock").textContent = blendedClock(diff, mix.time);
       document.getElementById("outSide").textContent = diff < 50 ? "Equal (Random)" : `${underdog} = White`;
 
-      const clockRow = document.getElementById("clockRow");
-      clockRow.style.display = mode === "time" ? "flex" : "none";
-      document.getElementById("outClock").textContent = clockOdds(diff);
-
-      document.getElementById("outFen").textContent = chosenFen;
+      document.getElementById("outFen").textContent = item.fen;
       document.getElementById("lichessBtn").href =
-        `https://lichess.org/editor/${encodeURIComponent(chosenFen.replace(/ /g, "_"))}`;
+        `https://lichess.org/editor/${encodeURIComponent(item.fen.replace(/ /g, "_"))}`;
 
-      drawBoard(chosenFen);
-      history.replaceState(null, "", `#eloA=${eloA}&eloB=${eloB}&mode=${mode}`);
+      drawBoard(item.fen);
+      history.replaceState(null, "", `#eloA=${eloA}&eloB=${eloB}&pos=${mix.pos}&mat=${mix.mat}&time=${mix.time}&phase=${phase}`);
     }
 
-    document.querySelectorAll(".mode-btn").forEach((btn) => {
+    ["pos", "mat", "time"].forEach((k) => {
+      sliders[k].addEventListener("input", () => rebalance(k));
+    });
+
+    document.querySelectorAll(".lock-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
-        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        const k = btn.dataset.lock;
+        locks[k] = !locks[k];
+        btn.classList.toggle("locked", locks[k]);
+        btn.textContent = locks[k] ? "🔒" : "🔓";
+      });
+    });
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [p, m, t] = btn.dataset.preset.split(",").map(Number);
+        sliders.pos.value = p;
+        sliders.mat.value = m;
+        sliders.time.value = t;
+        syncMixUI();
+        generate();
+      });
+    });
+
+    document.querySelectorAll(".phase-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".phase-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
-        mode = btn.dataset.mode;
+        phase = btn.dataset.phase;
         generate();
       });
     });
@@ -523,11 +746,15 @@
     const params = new URLSearchParams(location.hash.replace(/^#/, ""));
     if (params.get("eloA")) document.getElementById("eloA").value = params.get("eloA");
     if (params.get("eloB")) document.getElementById("eloB").value = params.get("eloB");
-    if (params.get("mode")) {
-      mode = params.get("mode");
-      document.querySelectorAll(".mode-btn").forEach((b) => b.classList.toggle("active", b.dataset.mode === mode));
+    if (params.get("pos")) sliders.pos.value = params.get("pos");
+    if (params.get("mat")) sliders.mat.value = params.get("mat");
+    if (params.get("time")) sliders.time.value = params.get("time");
+    if (params.get("phase")) {
+      phase = params.get("phase");
+      document.querySelectorAll(".phase-btn").forEach((b) => b.classList.toggle("active", b.dataset.phase === phase));
     }
 
+    syncMixUI();
     generate();
   </script>
 </body>
