@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FairChess — 50/50 Balanced Match Generator</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b21;
+      --border: #2a2f3a;
+      --text: #f1f3f5;
+      --muted: #9aa0aa;
+      --accent: #4dabf7;
+      --accent-hover: #339af0;
+      --success: #40c057;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-bottom: 22px;
+      line-height: 1.4;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #111419;
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .mode-btn {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #111419;
+      color: var(--muted);
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .mode-btn.active {
+      border-color: var(--accent);
+      background: rgba(77, 171, 247, 0.12);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .generate-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #0b0e13;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .generate-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .result {
+      margin-top: 22px;
+      padding: 18px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #111419;
+      display: none;
+    }
+
+    .result.visible {
+      display: block;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      padding: 6px 0;
+      border-bottom: 1px solid #1f242e;
+    }
+
+    .result-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .result-label {
+      color: var(--muted);
+    }
+
+    .result-val {
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .fen-box {
+      margin-top: 12px;
+      padding: 10px;
+      background: #0b0d11;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      word-break: break-all;
+      color: #d0d7de;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .action-btn {
+      text-align: center;
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+    }
+
+    .action-btn.primary {
+      background: var(--success);
+      border-color: var(--success);
+      color: #0b0e13;
+    }
+
+    .note {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>FairChess 50/50</h1>
+    <p class="subtitle">
+      Enter both players' ratings and pick an advantage type. The underdog gets the exact handicap needed for a 50/50 match.
+    </p>
+
+    <div class="grid-2">
+      <div>
+        <label for="eloA">Player A Elo</label>
+        <input id="eloA" type="number" value="1200" min="400" max="3000" step="10" />
+      </div>
+      <div>
+        <label for="eloB">Player B Elo</label>
+        <input id="eloB" type="number" value="1500" min="400" max="3000" step="10" />
+      </div>
+    </div>
+
+    <label>Advantage Type</label>
+    <div class="modes" id="modeGroup">
+      <button type="button" class="mode-btn active" data-mode="random">Random / Any</button>
+      <button type="button" class="mode-btn" data-mode="material">Material</button>
+      <button type="button" class="mode-btn" data-mode="positional">Positional</button>
+      <button type="button" class="mode-btn" data-mode="time">Time Odds</button>
+    </div>
+
+    <button type="button" class="generate-btn" id="generateBtn">
+      Generate Fair Challenge
+    </button>
+
+    <div class="result" id="resultBox">
+      <div class="result-row">
+        <span class="result-label">Bracket / Elo Gap</span>
+        <span class="result-val" id="resBracket">—</span>
+      </div>
+      <div class="result-row">
+        <span class="result-label">Target Advantage</span>
+        <span class="result-val" id="resTarget">—</span>
+      </div>
+      <div class="result-row">
+        <span class="result-label">Mode</span>
+        <span class="result-val" id="resMode">—</span>
+      </div>
+      <div class="result-row">
+        <span class="result-label">Underdog Plays</span>
+        <span class="result-val" id="resColor">—</span>
+      </div>
+      <div class="result-row" id="timeRow" style="display: none;">
+        <span class="result-label">Suggested Clock</span>
+        <span class="result-val" id="resClock">—</span>
+      </div>
+
+      <div class="fen-box" id="resFen"></div>
+
+      <div class="actions">
+        <button type="button" class="action-btn" id="copyFenBtn">Copy FEN</button>
+        <a class="action-btn primary" id="lichessLink" href="#" target="_blank" rel="noopener">
+          Open in Lichess ↗
+        </a>
+      </div>
+      <p class="note">
+        In Lichess Board Editor, click <strong>Continue from here → Play with a friend</strong> to send the challenge link.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    // 1. Elo-difference to target centipawn lookup table
+    const ELO_TABLE = {
+      beginner: {
+        label: "Beginner (<1100)",
+        mappings: [
+          { minDiff: 0, maxDiff: 49, targetCp: 0 },
+          { minDiff: 50, maxDiff: 99, targetCp: 75 },
+          { minDiff: 100, maxDiff: 149, targetCp: 150 },
+          { minDiff: 150, maxDiff: 199, targetCp: 220 },
+          { minDiff: 200, maxDiff: 299, targetCp: 320 },
+          { minDiff: 300, maxDiff: 399, targetCp: 450 },
+          { minDiff: 400, maxDiff: 499, targetCp: 580 },
+          { minDiff: 500, maxDiff: 699, targetCp: 750 },
+          { minDiff: 700, maxDiff: 9999, targetCp: 900 }
+        ]
+      },
+      intermediate: {
+        label: "Intermediate (1100-1599)",
+        mappings: [
+          { minDiff: 0, maxDiff: 49, targetCp: 0 },
+          { minDiff: 50, maxDiff: 99, targetCp: 50 },
+          { minDiff: 100, maxDiff: 149, targetCp: 100 },
+          { minDiff: 150, maxDiff: 199, targetCp: 150 },
+          { minDiff: 200, maxDiff: 299, targetCp: 225 },
+          { minDiff: 300, maxDiff: 399, targetCp: 325 },
+          { minDiff: 400, maxDiff: 499, targetCp: 430 },
+          { minDiff: 500, maxDiff: 699, targetCp: 575 },
+          { minDiff: 700, maxDiff: 9999, targetCp: 750 }
+        ]
+      },
+      club: {
+        label: "Club (1600+)",
+        mappings: [
+          { minDiff: 0, maxDiff: 49, targetCp: 0 },
+          { minDiff: 50, maxDiff: 99, targetCp: 35 },
+          { minDiff: 100, maxDiff: 149, targetCp: 70 },
+          { minDiff: 150, maxDiff: 199, targetCp: 110 },
+          { minDiff: 200, maxDiff: 299, targetCp: 165 },
+          { minDiff: 300, maxDiff: 399, targetCp: 240 },
+          { minDiff: 400, maxDiff: 499, targetCp: 320 },
+          { minDiff: 500, maxDiff: 699, targetCp: 450 },
+          { minDiff: 700, maxDiff: 9999, targetCp: 600 }
+        ]
+      }
+    };
+
+    // 2. Sample FEN pool (swap/expand these with Lichess DB positions anytime)
+    // evalCp is from White's perspective; positive means White is better.
+    const SAMPLE_POSITIONS = [
+      // Even / standard
+      { type: "material", evalCp: 0, fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" },
+
+      // Material advantages (White better)
+      { type: "material", evalCp: 120, fen: "rnbqkbnr/ppp1pppp/8/3p4/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 2" },
+      { type: "material", evalCp: 180, fen: "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2" },
+      { type: "material", evalCp: 320, fen: "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4" },
+      { type: "material", evalCp: 450, fen: "rnbqkb1r/pppp1ppp/5n2/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1" },
+
+      // Positional advantages (material roughly equal)
+      { type: "positional", evalCp: 110, fen: "r1bqk2r/pp2bppp/2nppn2/8/3NP3/2N1B3/PPP2PPP/R2QKB1R w KQkq - 0 7" },
+      { type: "positional", evalCp: 190, fen: "r2q1rk1/pp2ppbp/2np1np1/2p5/2P1P3/2NP1NP1/PP3PBP/R1BQ1RK1 w - - 0 9" },
+      { type: "positional", evalCp: 290, fen: "r2q1rk1/1p2bppp/p2p1n2/3Pp3/1n2P3/2N1B3/PP2BPPP/R2Q1RK1 w - - 1 12" },
+      { type: "positional", evalCp: 410, fen: "r1b2rk1/pp2bppp/2n1p3/q2pP3/3P4/2PB1N2/P4PPP/R1BQ1RK1 w - - 1 12" }
+    ];
+
+    let selectedMode = "random";
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedMode = btn.dataset.mode;
+      });
+    });
+
+    function getBracket(avgElo) {
+      if (avgElo < 1100) return ELO_TABLE.beginner;
+      if (avgElo < 1600) return ELO_TABLE.intermediate;
+      return ELO_TABLE.club;
+    }
+
+    function getTargetCp(bracket, diff) {
+      const match = bracket.mappings.find((m) => diff >= m.minDiff && diff <= m.maxDiff);
+      return match ? match.targetCp : 0;
+    }
+
+    function getTimeOdds(diff) {
+      if (diff < 100) return "5+3 vs 5+3 (Equal)";
+      if (diff < 200) return "6+3 vs 4+2";
+      if (diff < 350) return "8+3 vs 3+2";
+      if (diff < 500) return "10+5 vs 3+1";
+      return "15+5 vs 3+0";
+    }
+
+    function pickPosition(mode, targetCp) {
+      if (mode === "time" || targetCp === 0) {
+        return {
+          type: mode === "time" ? "time" : "even",
+          evalCp: 0,
+          fen: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+        };
+      }
+
+      const pool = mode === "random"
+        ? SAMPLE_POSITIONS.filter((p) => p.evalCp > 0)
+        : SAMPLE_POSITIONS.filter((p) => p.type === mode);
+
+      // Pick the position whose evalCp is closest to targetCp
+      let best = pool[0];
+      let smallestGap = Math.abs(pool[0].evalCp - targetCp);
+      for (const pos of pool) {
+        const gap = Math.abs(pos.evalCp - targetCp);
+        if (gap < smallestGap) {
+          smallestGap = gap;
+          best = pos;
+        }
+      }
+      return best;
+    }
+
+    document.getElementById("generateBtn").addEventListener("click", () => {
+      const eloA = parseInt(document.getElementById("eloA").value, 10) || 1200;
+      const eloB = parseInt(document.getElementById("eloB").value, 10) || 1200;
+
+      const avgElo = Math.round((eloA + eloB) / 2);
+      const diff = Math.abs(eloA - eloB);
+      const underdog = eloA <= eloB ? `Player A (${eloA})` : `Player B (${eloB})`;
+
+      const bracket = getBracket(avgElo);
+      const targetCp = getTargetCp(bracket, diff);
+      const chosen = pickPosition(selectedMode, targetCp);
+
+      document.getElementById("resBracket").textContent = `${bracket.label} • ${diff} diff`;
+      document.getElementById("resTarget").textContent =
+        selectedMode === "time"
+          ? "Clock Handicap"
+          : `+${(targetCp / 100).toFixed(2)} eval`;
+      document.getElementById("resMode").textContent =
+        selectedMode.charAt(0).toUpperCase() + selectedMode.slice(1);
+      document.getElementById("resColor").textContent =
+        diff < 50 ? "Random (Equal match)" : `${underdog} plays White`;
+
+      const timeRow = document.getElementById("timeRow");
+      if (selectedMode === "time") {
+        timeRow.style.display = "flex";
+        document.getElementById("resClock").textContent = getTimeOdds(diff);
+      } else {
+        timeRow.style.display = "none";
+      }
+
+      document.getElementById("resFen").textContent = chosen.fen;
+
+      const encodedFen = encodeURIComponent(chosen.fen.replace(/ /g, "_"));
+      document.getElementById("lichessLink").href = `https://lichess.org/editor/${encodedFen}`;
+      document.getElementById("resultBox").classList.add("visible");
+    });
+
+    document.getElementById("copyFenBtn").addEventListener("click", async () => {
+      const fen = document.getElementById("resFen").textContent;
+      const btn = document.getElementById("copyFenBtn");
+      try {
+        await navigator.clipboard.writeText(fen);
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy FEN"), 1500);
+      } catch {
+        btn.textContent = "Copy manually";
+      }
+    });
+  </script>
+</body>
+</html>
