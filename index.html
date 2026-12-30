@@ -51,7 +51,29 @@
     }
 
     h1 { font-size: 1.4rem; margin-bottom: 4px; }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 18px; line-height: 1.45; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 16px; line-height: 1.45; }
+
+    .scenarios {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .scenario-btn {
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .scenario-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
 
     .row-2 {
       display: grid;
@@ -77,21 +99,30 @@
       font-size: 0.95rem;
     }
 
-    .mix-box {
+    details.mix-box {
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px 14px;
+      padding: 10px 14px;
       margin-bottom: 14px;
     }
 
-    .mix-header {
+    details.mix-box summary {
+      cursor: pointer;
+      list-style: none;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       color: var(--muted);
-      margin-bottom: 10px;
+      user-select: none;
+    }
+
+    details.mix-box summary::-webkit-details-marker { display: none; }
+
+    details.mix-box[open] summary {
+      margin-bottom: 12px;
+      color: var(--text);
     }
 
     .mix-total {
@@ -245,6 +276,33 @@
       color: #061309;
     }
 
+    .lichess-help {
+      margin-top: 8px;
+      font-size: 0.76rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.4;
+    }
+
+    .feedback-bar {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .feedback-bar a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .feedback-bar a:hover { text-decoration: underline; }
+
     .board-wrap {
       display: flex;
       flex-direction: column;
@@ -260,11 +318,35 @@
       border: 1px solid var(--border);
     }
 
+    .flip-btn {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.76rem;
+      cursor: pointer;
+    }
+
+    .flip-btn:hover { color: var(--text); border-color: var(--accent); }
+
     .caption {
       font-size: 0.8rem;
       color: var(--muted);
       text-align: center;
       line-height: 1.4;
+    }
+
+    .reason {
+      font-size: 0.8rem;
+      color: var(--text);
+      text-align: center;
+      line-height: 1.4;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      width: 100%;
     }
   </style>
 </head>
@@ -273,6 +355,12 @@
     <section class="panel">
       <h1>FairChess 50/50</h1>
       <p class="sub" id="subtitle">Loading positions from ./positions.json…</p>
+
+      <div class="scenarios">
+        <button type="button" class="scenario-btn" data-matchup="1200,2000">Club vs. Beginner</button>
+        <button type="button" class="scenario-btn" data-matchup="1700,2500">Me vs. a GM</button>
+        <button type="button" class="scenario-btn" data-matchup="800,1600">Parent vs. Kid</button>
+      </div>
 
       <div class="row-2">
         <div>
@@ -285,41 +373,40 @@
         </div>
       </div>
 
-      <div class="mix-box">
-        <div class="mix-header">
-          <span>Advantage Mix (auto-balanced to 100%)</span>
+      <details class="mix-box">
+        <summary>
+          <span>⚙ Customize Handicap Mix (Pos / Mat / Time)</span>
           <span class="mix-total" id="mixTotal">100%</span>
-        </div>
+        </summary>
 
         <div class="slider-row">
           <span>Positional</span>
-          <input id="sPos" type="range" min="0" max="100" step="1" value="50" />
-          <span class="pct" id="vPos">50%</span>
+          <input id="sPos" type="range" min="0" max="100" step="1" value="34" />
+          <span class="pct" id="vPos">34%</span>
           <button type="button" class="lock-btn" data-lock="pos" title="Lock Positional">🔓</button>
         </div>
 
         <div class="slider-row">
           <span>Material</span>
-          <input id="sMat" type="range" min="0" max="100" step="1" value="5" />
-          <span class="pct" id="vMat">5%</span>
+          <input id="sMat" type="range" min="0" max="100" step="1" value="33" />
+          <span class="pct" id="vMat">33%</span>
           <button type="button" class="lock-btn" data-lock="mat" title="Lock Material">🔓</button>
         </div>
 
         <div class="slider-row">
           <span>Time</span>
-          <input id="sTime" type="range" min="0" max="100" step="1" value="45" />
-          <span class="pct" id="vTime">45%</span>
+          <input id="sTime" type="range" min="0" max="100" step="1" value="33" />
+          <span class="pct" id="vTime">33%</span>
           <button type="button" class="lock-btn" data-lock="time" title="Lock Time">🔓</button>
         </div>
 
         <div class="presets">
-          <button type="button" class="preset-btn" data-preset="50,5,45">50 / 5 / 45</button>
           <button type="button" class="preset-btn" data-preset="34,33,33">Equal Mix</button>
           <button type="button" class="preset-btn" data-preset="100,0,0">100% Positional</button>
           <button type="button" class="preset-btn" data-preset="0,100,0">100% Material</button>
           <button type="button" class="preset-btn" data-preset="0,0,100">100% Time</button>
         </div>
-      </div>
+      </details>
 
       <label>Game Phase</label>
       <div class="phases" id="phases">
@@ -348,11 +435,22 @@
           Open in Lichess Editor ↗
         </a>
       </div>
+
+      <p class="lichess-help">
+        In Lichess: click <strong>Continue from here</strong> → <strong>Play with a friend</strong> and set the suggested clock.
+      </p>
+
+      <div class="feedback-bar">
+        <span>Was this match actually 50/50?</span>
+        <a href="https://forms.gle/YOUR_FORM_ID" target="_blank" rel="noopener">Give 10-sec feedback →</a>
+      </div>
     </section>
 
     <aside class="panel board-wrap">
       <canvas id="board" width="480" height="480"></canvas>
+      <button type="button" class="flip-btn" id="flipBtn">⇅ Flip Board</button>
       <p class="caption" id="boardCaption">Preview of the generated starting FEN. White to move.</p>
+      <p class="reason" id="posReason">Generate a challenge to see why this position balances the match.</p>
     </aside>
   </main>
 
@@ -389,6 +487,8 @@
     ];
 
     let POSITIONS = [];
+    let currentFen = START_FEN;
+    let flipped = false;
 
     function detectPhase(fen) {
       const board = fen.split(" ")[0];
@@ -404,6 +504,7 @@
           mode: p.mode === "material" ? "material" : "positional",
           cp: p.cp,
           fen: p.fen,
+          reason: p.reason || p.desc || "",
           phase: (p.phase === "middlegame" || p.phase === "endgame") ? p.phase : detectPhase(p.fen)
         }));
     }
@@ -532,21 +633,25 @@
           if (/\d/.test(ch)) {
             const empty = Number(ch);
             for (let k = 0; k < empty; k++) {
+              const dr = flipped ? 7 - r : r;
+              const dc = flipped ? 7 - c : c;
               ctx.fillStyle = (r + c) % 2 === 0 ? "#ebecd0" : "#779556";
-              ctx.fillRect(c * size, r * size, size, size);
+              ctx.fillRect(dc * size, dr * size, size, size);
               c++;
             }
           } else {
+            const dr = flipped ? 7 - r : r;
+            const dc = flipped ? 7 - c : c;
             ctx.fillStyle = (r + c) % 2 === 0 ? "#ebecd0" : "#779556";
-            ctx.fillRect(c * size, r * size, size, size);
+            ctx.fillRect(dc * size, dr * size, size, size);
             ctx.fillStyle = ch === ch.toUpperCase() ? "#ffffff" : "#111317";
             ctx.strokeStyle = "#111317";
             ctx.lineWidth = 2;
             ctx.font = `${Math.round(size * 0.74)}px serif`;
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
-            const x = c * size + size / 2;
-            const y = r * size + size / 2 + 2;
+            const x = dc * size + size / 2;
+            const y = dr * size + size / 2 + 2;
             if (ch === ch.toUpperCase()) ctx.strokeText(GLYPHS[ch] || ch, x, y);
             ctx.fillText(GLYPHS[ch] || ch, x, y);
             c++;
@@ -559,7 +664,7 @@
       const boardShare = posPct + matPct;
       if (boardBudgetCp <= 0 || boardShare === 0 || !POSITIONS.length) {
         return {
-          item: { fen: START_FEN, cp: 0, mode: "start", phase: "opening" },
+          item: { fen: START_FEN, cp: 0, mode: "start", phase: "opening", reason: "" },
           fallbackPhase: false,
           fallbackMode: false
         };
@@ -595,6 +700,20 @@
       return { item: chosen, fallbackPhase, fallbackMode };
     }
 
+    function describeReason(item, diff) {
+      if (item.reason) return item.reason;
+      if (item.mode === "start") {
+        return diff < 50
+          ? "Standard starting position — your ratings are already evenly matched."
+          : "Standard starting position — the entire handicap is handled by the clock.";
+      }
+      const edge = (item.cp / 100).toFixed(2);
+      if (item.mode === "material") {
+        return `White starts roughly +${edge} ahead through a material edge in this ${item.phase}.`;
+      }
+      return `White starts roughly +${edge} better due to piece activity, king safety, or pawn structure.`;
+    }
+
     function generate() {
       const eloA = Math.max(400, Math.min(3000, Number(document.getElementById("eloA").value) || 1200));
       const eloB = Math.max(400, Math.min(3000, Number(document.getElementById("eloB").value) || 1200));
@@ -609,6 +728,7 @@
       const boardBudgetCp = posBudgetCp + matBudgetCp;
 
       const { item, fallbackPhase, fallbackMode } = pickBoardPosition(boardBudgetCp, mix.pos, mix.mat);
+      currentFen = item.fen;
 
       const underdog = eloA <= eloB ? `Player A (${eloA})` : `Player B (${eloB})`;
       document.getElementById("outBracket").textContent = `${bracket.label} · Δ${diff}`;
@@ -638,10 +758,11 @@
       document.getElementById("outSide").textContent = diff < 50 ? "Equal (Random)" : `${underdog} = White`;
 
       document.getElementById("outFen").textContent = item.fen;
+      document.getElementById("posReason").textContent = describeReason(item, diff);
       document.getElementById("lichessBtn").href =
         `https://lichess.org/editor/${encodeURIComponent(item.fen.replace(/ /g, "_"))}`;
 
-      drawBoard(item.fen);
+      drawBoard(currentFen);
       history.replaceState(null, "", `#eloA=${eloA}&eloB=${eloB}&pos=${mix.pos}&mat=${mix.mat}&time=${mix.time}&phase=${phase}`);
     }
 
@@ -682,6 +803,15 @@
       });
     });
 
+    document.querySelectorAll(".scenario-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [a, b] = btn.dataset.matchup.split(",");
+        document.getElementById("eloA").value = a;
+        document.getElementById("eloB").value = b;
+        generate();
+      });
+    });
+
     document.querySelectorAll(".phase-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".phase-btn").forEach((b) => b.classList.remove("active"));
@@ -689,6 +819,11 @@
         phase = btn.dataset.phase;
         generate();
       });
+    });
+
+    document.getElementById("flipBtn").addEventListener("click", () => {
+      flipped = !flipped;
+      drawBoard(currentFen);
     });
 
     document.getElementById("genBtn").addEventListener("click", generate);
