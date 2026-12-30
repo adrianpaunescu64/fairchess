@@ -902,6 +902,7 @@
 
       drawBoard(currentFen);
       history.replaceState(null, "", `#eloA=${eloA}&eloB=${eloB}&pos=${mix.pos}&mat=${mix.mat}&time=${mix.time}&phase=${phase}`);
+    showRandomQuote();
     }
 
     function applyHashParams() {
