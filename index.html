@@ -871,7 +871,7 @@
 
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        const url = data.challenge && data.challenge.url;
+        const url = data.url || data.urlWhite || (data.challenge && data.challenge.url);
         if (!url) throw new Error("No challenge URL returned");
 
         window.open(url, "_blank", "noopener");
