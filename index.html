@@ -277,9 +277,9 @@
     }
 
     .btn.go:disabled {
-  opacity: 0.65;
-  cursor: wait;
-}
+      opacity: 0.65;
+      cursor: wait;
+    }
 
     .lichess-help {
       margin-top: 8px;
@@ -490,13 +490,26 @@
     const START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
     const FALLBACK_POSITIONS = [
-      { mode: "material", phase: "middlegame", cp: 120, fen: "rnbqkbnr/ppp1pppp/8/3p4/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 2" },
-      { mode: "positional", phase: "middlegame", cp: 190, fen: "r2q1rk1/pp2ppbp/2np1np1/2p5/2P1P3/2NP1NP1/PP3PBP/R1BQ1RK1 w - - 0 9" }
+      { style: "material", mode: "material", phase: "middlegame", cp: 120, mat_cp: 100, pos_cp: 20, fen: "rnbqkbnr/ppp1pppp/8/3p4/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 0 2" },
+      { style: "positional", mode: "positional", phase: "middlegame", cp: 190, mat_cp: 0, pos_cp: 190, fen: "r2q1rk1/pp2ppbp/2np1np1/2p5/2P1P3/2NP1NP1/PP3PBP/R1BQ1RK1 w - - 0 9" }
     ];
 
     let POSITIONS = [];
+    let styleCounts = { material: 0, positional: 0, "material+positional": 0 };
     let currentFen = START_FEN;
     let flipped = false;
+
+    function normalizeFen(fen) {
+      const parts = String(fen || "").trim().split(/\s+/);
+      if (parts.length >= 6) return parts.slice(0, 6).join(" ");
+      const board = parts[0] || START_FEN.split(" ")[0];
+      const turn = parts[1] === "b" ? "b" : "w";
+      const castling = parts[2] || "-";
+      const ep = parts[3] || "-";
+      const halfmove = parts[4] || "0";
+      const fullmove = parts[5] || "1";
+      return `${board} ${turn} ${castling} ${ep} ${halfmove} ${fullmove}`;
+    }
 
     function detectPhase(fen) {
       const board = fen.split(" ")[0];
@@ -506,15 +519,32 @@
     }
 
     function normalizePositions(list) {
-      return (Array.isArray(list) ? list : [])
+      const arr = Array.isArray(list) ? list : (Array.isArray(list?.positions) ? list.positions : []);
+      return arr
         .filter((p) => p && typeof p.fen === "string" && typeof p.cp === "number")
-        .map((p) => ({
-          mode: p.mode === "material" ? "material" : "positional",
-          cp: p.cp,
-          fen: p.fen,
-          reason: p.reason || p.desc || "",
-          phase: (p.phase === "middlegame" || p.phase === "endgame") ? p.phase : detectPhase(p.fen)
-        }));
+        .map((p) => {
+          const matCp = typeof p.mat_cp === "number" ? p.mat_cp : 0;
+          const posCp = typeof p.pos_cp === "number" ? p.pos_cp : (p.cp - matCp);
+          let style = p.style;
+          if (style !== "material" && style !== "positional" && style !== "material+positional") {
+            const hasMat = Math.abs(matCp) >= 120;
+            const hasPos = Math.abs(posCp) >= 120;
+            if (hasMat && hasPos) style = "material+positional";
+            else if (hasMat) style = "material";
+            else style = "positional";
+          }
+          return {
+            style,
+            mode: p.mode === "material" ? "material" : "positional",
+            bucket: p.bucket || "",
+            cp: p.cp,
+            mat_cp: matCp,
+            pos_cp: posCp,
+            fen: p.fen,
+            reason: p.reason || p.desc || "",
+            phase: (p.phase === "middlegame" || p.phase === "endgame") ? p.phase : detectPhase(p.fen)
+          };
+        });
     }
 
     async function loadPositions() {
@@ -526,11 +556,18 @@
         const data = await res.json();
         POSITIONS = normalizePositions(data);
         if (!POSITIONS.length) throw new Error("Empty positions list");
-        subtitle.textContent = `Blend Positional, Material, and Time handicaps into one 50/50 match. (${POSITIONS.length} positions loaded from ./positions.json.)`;
+
+        styleCounts = { material: 0, positional: 0, "material+positional": 0 };
+        for (const p of POSITIONS) {
+          styleCounts[p.style] = (styleCounts[p.style] || 0) + 1;
+        }
+
+        subtitle.textContent =
+          `Loaded ${POSITIONS.length} positions (mat: ${styleCounts.material}, pos: ${styleCounts.positional}, hybrid: ${styleCounts["material+positional"]}).`;
         caption.textContent = "Preview of the generated starting FEN. White to move.";
       } catch (err) {
         POSITIONS = normalizePositions(FALLBACK_POSITIONS);
-        subtitle.textContent = `Blend Positional, Material, and Time handicaps into one 50/50 match. (Using fallback positions.)`;
+        subtitle.textContent = "Blend Positional, Material, and Time handicaps into one 50/50 match. (Using fallback positions.)";
         caption.textContent = `Could not load ./positions.json (${err.message}). Using fallback positions.`;
       }
     }
@@ -672,40 +709,53 @@
       const boardShare = posPct + matPct;
       if (boardBudgetCp <= 0 || boardShare === 0 || !POSITIONS.length) {
         return {
-          item: { fen: START_FEN, cp: 0, mode: "start", phase: "opening", reason: "" },
+          item: { fen: START_FEN, cp: 0, mat_cp: 0, pos_cp: 0, style: "start", mode: "start", phase: "opening", reason: "" },
           fallbackPhase: false,
-          fallbackMode: false
+          fallbackStyle: false
         };
       }
 
-      const desiredMode = matPct > posPct ? "material" : "positional";
+      let desiredStyle = "positional";
+      if (posPct >= 20 && matPct >= 20) {
+        desiredStyle = "material+positional";
+      } else if (matPct > posPct) {
+        desiredStyle = "material";
+      }
+
       const byPhase = phase === "any" ? POSITIONS : POSITIONS.filter((p) => p.phase === phase);
       const phasePool = byPhase.length ? byPhase : POSITIONS;
       const fallbackPhase = phase !== "any" && byPhase.length === 0;
 
-      // 1. Strict mode + phase match
-      let pool = phasePool.filter((p) => p.mode === desiredMode);
-      let fallbackMode = false;
+      // 1. Strict style + phase match
+      let pool = phasePool.filter((p) => p.style === desiredStyle);
+      let fallbackStyle = false;
 
-      // 2. Same mode across all phases
+      // 2. Same style across all phases
       if (!pool.length) {
-        pool = POSITIONS.filter((p) => p.mode === desiredMode);
-        fallbackMode = true;
+        pool = POSITIONS.filter((p) => p.style === desiredStyle);
+        fallbackStyle = true;
       }
 
-      // 3. Last resort: any mode in phasePool
+      // 3. Fallback to mode match in phasePool
+      if (!pool.length) {
+        const desiredMode = matPct > posPct ? "material" : "positional";
+        pool = phasePool.filter((p) => p.mode === desiredMode);
+        fallbackStyle = true;
+      }
+
+      // 4. Last resort: any position in phasePool
       if (!pool.length) {
         pool = phasePool;
-        fallbackMode = true;
+        fallbackStyle = true;
       }
 
-      const near = pool.filter((p) => Math.abs(p.cp - boardBudgetCp) <= 120);
+      const near = pool.filter((p) => Math.abs(p.cp - boardBudgetCp) <= 150);
       const candidates = near.length
         ? near
         : [pool.reduce((a, b) => Math.abs(a.cp - boardBudgetCp) < Math.abs(b.cp - boardBudgetCp) ? a : b)];
 
       const chosen = candidates[Math.floor(Math.random() * candidates.length)];
-      return { item: chosen, fallbackPhase, fallbackMode };
+      return { item: chosen, fallbackPhase, fallbackStyle };
     }
 
     function describeReason(item, diff) {
@@ -715,11 +765,10 @@
           ? "Standard starting position — your ratings are already evenly matched."
           : "Standard starting position — the entire handicap is handled by the clock.";
       }
-      const edge = (item.cp / 100).toFixed(2);
-      if (item.mode === "material") {
-        return `White starts roughly +${edge} ahead through a material edge in this ${item.phase}.`;
-      }
-      return `White starts roughly +${edge} better due to piece activity, king safety, or pawn structure.`;
+      const total = (item.cp / 100).toFixed(2);
+      const mat = (item.mat_cp / 100).toFixed(2);
+      const pos = (item.pos_cp / 100).toFixed(2);
+      return `${item.style} (${item.phase}): total +${total} (material ${mat >= 0 ? "+" : ""}${mat}, positional ${pos >= 0 ? "+" : ""}${pos}).`;
     }
 
     function generate() {
@@ -735,8 +784,8 @@
       const matBudgetCp = Math.round(totalCp * (mix.mat / 100));
       const boardBudgetCp = posBudgetCp + matBudgetCp;
 
-      const { item, fallbackPhase, fallbackMode } = pickBoardPosition(boardBudgetCp, mix.pos, mix.mat);
-      currentFen = item.fen;
+      const { item, fallbackPhase, fallbackStyle } = pickBoardPosition(boardBudgetCp, mix.pos, mix.mat);
+      currentFen = normalizeFen(item.fen);
 
       const underdog = eloA <= eloB ? `Player A (${eloA})` : `Player B (${eloB})`;
       document.getElementById("outBracket").textContent = `${bracket.label} · Δ${diff}`;
@@ -748,9 +797,9 @@
         edgeEl.textContent = "0.00 (Clock-only / Start)";
         edgeEl.className = "";
       } else {
-        const fb = fallbackMode ? ", mode fallback" : "";
-        edgeEl.textContent = `Budget +${(boardBudgetCp / 100).toFixed(2)} · FEN +${(item.cp / 100).toFixed(2)} (${item.mode}${fb})`;
-        edgeEl.className = fallbackMode ? "fallback-note" : "";
+        const fb = fallbackStyle ? ", style fallback" : "";
+        edgeEl.textContent = `Budget +${(boardBudgetCp / 100).toFixed(2)} · FEN +${(item.cp / 100).toFixed(2)} (${item.style}${fb})`;
+        edgeEl.className = fallbackStyle ? "fallback-note" : "";
       }
 
       const phaseEl = document.getElementById("outPhase");
@@ -768,7 +817,7 @@
       document.getElementById("outFen").textContent = item.fen;
       document.getElementById("posReason").textContent = describeReason(item, diff);
       document.getElementById("lichessBtn").href =
-        `https://lichess.org/editor/${encodeURIComponent(item.fen.replace(/ /g, "_"))}`;
+        `https://lichess.org/editor/${encodeURIComponent(currentFen.replace(/ /g, "_"))}`;
 
       drawBoard(currentFen);
       history.replaceState(null, "", `#eloA=${eloA}&eloB=${eloB}&pos=${mix.pos}&mat=${mix.mat}&time=${mix.time}&phase=${phase}`);
@@ -837,7 +886,7 @@
     document.getElementById("genBtn").addEventListener("click", generate);
 
     document.getElementById("copyFen").addEventListener("click", async () => {
-      await navigator.clipboard.writeText(document.getElementById("outFen").textContent);
+      await navigator.clipboard.writeText(currentFen);
       document.getElementById("copyFen").textContent = "Copied!";
       setTimeout(() => (document.getElementById("copyFen").textContent = "Copy FEN"), 1200);
     });
@@ -857,9 +906,9 @@
       try {
         const body = new URLSearchParams({
           rated: "false",
-          "clock.limit": "300",     // 5 minutes in seconds
-          "clock.increment": "3",   // 3 second increment
-          color: "white",           // underdog plays White
+          "clock.limit": "300",
+          "clock.increment": "3",
+          color: "white",
           fen: currentFen
         });
 
