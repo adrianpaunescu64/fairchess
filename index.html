@@ -269,12 +269,17 @@
       cursor: pointer;
     }
 
-    a.btn.go {
+    .btn.go {
       grid-column: 1 / -1;
       background: var(--ok);
       border-color: var(--ok);
       color: #061309;
     }
+
+    .btn.go:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
 
     .lichess-help {
       margin-top: 8px;
@@ -431,8 +436,11 @@
       <div class="btns">
         <button type="button" class="btn" id="copyFen">Copy FEN</button>
         <button type="button" class="btn" id="copyLink">Copy Match Link</button>
-        <a class="btn go" id="lichessBtn" href="https://lichess.org/editor" target="_blank" rel="noopener">
-          Open in Lichess Editor ↗
+        <button type="button" class="btn go" id="lichessChallengeBtn">
+          Create Lichess Challenge ↗
+        </button>
+        <a class="btn" id="lichessBtn" href="https://lichess.org/editor" target="_blank" rel="noopener" style="grid-column: 1 / -1; font-size: 0.78rem; color: var(--muted);">
+          Or open in Lichess Editor (for time odds)
         </a>
       </div>
 
@@ -838,6 +846,42 @@
       await navigator.clipboard.writeText(location.href);
       document.getElementById("copyLink").textContent = "Link Copied!";
       setTimeout(() => (document.getElementById("copyLink").textContent = "Copy Match Link"), 1200);
+    });
+
+    document.getElementById("lichessChallengeBtn").addEventListener("click", async () => {
+      const btn = document.getElementById("lichessChallengeBtn");
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "Creating Lichess Challenge…";
+
+      try {
+        const body = new URLSearchParams({
+          rated: "false",
+          "clock.limit": "300",     // 5 minutes in seconds
+          "clock.increment": "3",   // 3 second increment
+          color: "white",           // underdog plays White
+          fen: currentFen
+        });
+
+        const res = await fetch("https://lichess.org/api/challenge/open", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const url = data.challenge && data.challenge.url;
+        if (!url) throw new Error("No challenge URL returned");
+
+        window.open(url, "_blank", "noopener");
+      } catch (err) {
+        alert(`Could not create Lichess challenge (${err.message}). Opening Editor instead.`);
+        window.open(document.getElementById("lichessBtn").href, "_blank", "noopener");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
     });
 
     async function init() {
